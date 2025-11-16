@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <title>لعبة أوبستاكل بسيطة</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: sans-serif;
+      color: #fff;
+    }
+    canvas {
+      border: 2px solid #fff;
+      background: #222;
+    }
+    .hud {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud" id="hud">استخدم الأسهم للحركة، حاول الوصول للمربع الأخضر</div>
+  <canvas id="game" width="600" height="400"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const player = { x: 50, y: 50, w: 20, h: 20, speed: 3 };
+    const goal = { x: 520, y: 320, w: 40, h: 40 };
+
+    const obstacles = [
+      { x: 100, y: 0,   w: 20, h: 250 },
+      { x: 200, y: 150, w: 20, h: 250 },
+      { x: 300, y: 0,   w: 20, h: 250 },
+      { x: 400, y: 150, w: 20, h: 250 }
+    ];
+
+    const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+
+    document.addEventListener("keydown", e => {
+      if (keys.hasOwnProperty(e.key)) keys[e.key] = true;
+    });
+    document.addEventListener("keyup", e => {
+      if (keys.hasOwnProperty(e.key)) keys[e.key] = false;
+    });
+
+    function rectsCollide(a, b) {
+      return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+      );
+    }
+
+    function resetPlayer() {
+      player.x = 50;
+      player.y = 50;
+      const hud = document.getElementById("hud");
+      hud.textContent = "اصطدمت بعائق! أعد المحاولة 👀";
+    }
+
+    function update() {
+      // حركة اللاعب
+      if (keys.ArrowUp) player.y -= player.speed;
+      if (keys.ArrowDown) player.y += player.speed;
+      if (keys.ArrowLeft) player.x -= player.speed;
+      if (keys.ArrowRight) player.x += player.speed;
+
+      // حدود الشاشة
+      player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+      player.y = Math.max(0, Math.min(canvas.height - player.h, player.y));
+
+      // الاصطدام مع العوائق
+      for (const obs of obstacles) {
+        if (rectsCollide(player, obs)) {
+          resetPlayer();
+        }
+      }
+
+      // الوصول إلى الهدف
+      const hud = document.getElementById("hud");
+      if (rectsCollide(player, goal)) {
+        hud.textContent = "أحسنت! وصلت للهدف ✅ (اضغط أي سهم للبدء من جديد)";
+        resetPlayer();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // رسم الهدف
+      ctx.fillStyle = "green";
+      ctx.fillRect(goal.x, goal.y, goal.w, goal.h);
+
+      // رسم العوائق
+      ctx.fillStyle = "red";
+      for (const obs of obstacles) {
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+      }
+
+      // رسم اللاعب
+      ctx.fillStyle = "deepskyblue";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
